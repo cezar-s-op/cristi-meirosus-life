@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cristi Meirosu's Life</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Da, da, pisici: o zi din viața lui Cristi Meirosu.">
+<meta property="og:title" content="Cristi Meirosu's Life"><meta property="og:description" content="Da, da, pisici: o zi din viața lui, în 3D.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://cezar-s-op.github.io/cristi-meirosus-life/"><meta property="og:image" content="https://cezar-s-op.github.io/cristi-meirosus-life/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="Interactive 3D world in Romanian: a man in a charcoal T-shirt leaves his building, walks to a parking lot, feeds five hungry cats, smokes a cigarette, goes back to the office and watches short videos instead of working, narrating everything out loud with sentences that start with Da, da. Watch the routine, change camera, drag to look around. A cozy 3D cat feeding simulator, life sim, voiced, warm afternoon light.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#24252d;--wall:#f3dfba;--cat:#f0a04b}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#b9cbd8;color:var(--ink);font:500 17px/1.35 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}canvas:active{cursor:grabbing}
+button{font:inherit;color:var(--ink);background:var(--wall);border:0;border-radius:12px;min-height:44px;padding:4px 16px;cursor:pointer}
+button:hover{background:#fbeed4}button[aria-pressed=true]{background:var(--ink);color:var(--wall)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#stat{position:fixed;left:14px;top:14px;background:var(--wall);border-radius:14px;padding:9px 16px 11px;width:min(268px,calc(100vw - 28px))}
+#stat b{display:block;font-weight:700;font-size:19px;line-height:1.2}#stat span{font-size:15px}
+#bar{height:7px;border-radius:4px;background:#d3b98c;margin-top:6px;overflow:hidden}#bar i{display:block;height:100%;width:100%;background:var(--cat);transform-origin:left}
+#bot{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 12px;pointer-events:none}
+#sub{width:min(760px,100%);background:var(--ink);color:#8f8f98;border-radius:18px;padding:13px 22px 14px;font-size:clamp(17px,2.3vw,21px);line-height:1.36;transition:opacity .25s;pointer-events:none}
+#sub em{font-style:normal;color:#fff6e4}#sub[hidden]{display:block;opacity:0}
+#pip{position:fixed;right:14px;top:14px;width:min(196px,25vw);aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:var(--ink);box-shadow:0 0 0 5px var(--ink);opacity:0;transition:opacity .25s;pointer-events:none}#pip.on{opacity:1}#pip canvas{position:static;display:block;width:100%;height:100%}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}nav button{pointer-events:auto}
+.miau{position:fixed;left:0;top:0;background:#fff;border-radius:14px 14px 14px 3px;padding:1px 12px 2px;font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none;will-change:transform}.miau small{display:block;font-weight:500;font-size:13px;margin-top:-5px;color:#5c5d66}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;padding:clamp(20px,6vw,72px);background:linear-gradient(75deg,rgba(36,37,45,.86) 8%,rgba(36,37,45,.45) 42%,transparent 66%);color:#fff6e4;transition:opacity .5s}
+#start h1{font-weight:800;font-size:clamp(58px,11vw,128px);line-height:.84;margin:0;letter-spacing:-.02em}#start p{max-width:34ch;margin:12px 0 16px;font-size:20px}
+#go{background:var(--cat);font-weight:700;font-size:22px;padding:8px 28px;min-height:56px;border-radius:16px}#go:disabled{background:#cdbb9b;cursor:progress}#start.off{opacity:0;pointer-events:none}
+.play #start{display:none}body:not(.play) :is(#stat,#bot,#pip){display:none}
+@media(max-width:640px){#pip{top:104px;width:30vw}button{padding:4px 10px;font-size:15px}nav{gap:6px}#sub{padding:10px 16px}#start{background:linear-gradient(0deg,rgba(36,37,45,.9) 20%,transparent 75%)}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Lumea 3D. Trage ca să te uiți în jur, rotița apropie camera."></canvas>
+<div id="stat"><b id="what">Iese din clădire</b><span id="hun"></span><div id="bar"><i></i></div></div>
+<div id="pip" aria-hidden="true"></div>
+<div id="bot"><div id="sub" hidden></div>
+<nav id="nav">
+<button id="cam-regie" data-cam="regie" aria-pressed="true">Regie</button><button id="cam-fata" data-cam="fata" aria-pressed="false">Fața</button><button id="cam-pisici" data-cam="pisici" aria-pressed="false">Pisicile</button><button id="cam-harta" data-cam="harta" aria-pressed="false">De sus</button>
+<button id="salt">La birou</button><button id="ask">Miau acum</button><button id="skip">Sari mai departe</button><button id="snd" aria-pressed="true">Sunet</button><button id="pau" aria-pressed="false">Pauză</button></nav></div>
+<div id="start"><h1>Cristi<br>Meirosu's<br>Life</h1><p id="msg">Hrănește cinci pisici, fumează una și urcă la birou să lucreze. Adică la Shorts. Și povestește tot.</p><button id="go" disabled>Se încarcă</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
