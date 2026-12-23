@@ -26,10 +26,12 @@ export class Voice {
   constructor() { this.data = null; this.buf = new Map(); this.bag = {}; this.cur = null; this.on = true; this.clock = 0; this.recent = []; }
   async load() { this.data = await (await fetch('audio/voice.json')).json(); }
   start() { if (this.ctx) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // iPhone: play even when the ring switch is on silent
     this.ctx = new C(); this.ctx.resume?.(); this.out = this.ctx.createGain(); this.out.gain.value = this.on ? 1 : 0;
     const k = this.ctx.createDynamicsCompressor(); this.out.connect(k).connect(this.ctx.destination); this.ambient(); for (const a of ['iesire', 'mers', 'vede']) this.buffer(a); }
   mute(m) { this.on = !m; if (this.out) this.out.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, .05); }
   pause(p) { if (this.ctx) p ? this.ctx.suspend() : this.ctx.resume(); }
+  wake() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }   // after a phone call or a locked screen; needs a touch
   buffer(a) { if (!this.ctx) return Promise.resolve(null);
     if (!this.buf.has(a)) { this.buf.set(a, fetch(`audio/${a}.mp3`).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).catch(() => null));
       if (this.buf.size > 9) this.buf.delete(this.buf.keys().next().value); }
