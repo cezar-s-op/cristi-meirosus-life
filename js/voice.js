@@ -2,6 +2,8 @@
 // sound and lip movement always match. Meows and purring are synthesised live.
 import { PHRASES } from './phrases.js';
 const GAP = .09, FPS = 25;
+const ORDER = ['iesire', 'mers', 'vede', 'bariera', 'scoate', 'pune', 'mananca', 'poarta', 'aprinde', 'fumeaza', 'stinge', 'inapoi', 'intrare', 'birou', 'asaza'];   // the order he needs them in
+const nap = ms => new Promise(r => setTimeout(r, ms));
 // Approximate articulation from spelling. Spend more of the recorded envelope on
 // vowels, and skip silent stretches so a pause doesn't advance through a word.
 function mouthTrack(text, env) {
@@ -23,36 +25,43 @@ function mouthTrack(text, env) {
   });
 }
 export class Voice {
-  constructor() { this.data = null; this.buf = new Map(); this.bag = {}; this.cur = null; this.on = true; this.clock = 0; this.recent = []; }
-  async load() { this.data = await (await fetch('audio/voice.json')).json(); }
+  constructor() { this.data = null; this.buf = new Map(); this.raw = new Map(); this.bag = {}; this.cur = null; this.on = true; this.clock = 0; this.recent = []; }
+  async load() { this.data = await (await fetch('audio/voice.json', { cache: 'no-cache' })).json(); }
   start() { if (this.ctx) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // iPhone: play even when the ring switch is on silent
     this.ctx = new C(); this.ctx.resume?.(); this.out = this.ctx.createGain(); this.out.gain.value = this.on ? 1 : 0;
-    const k = this.ctx.createDynamicsCompressor(); this.out.connect(k).connect(this.ctx.destination); this.ambient(); for (const a of ['iesire', 'mers', 'vede']) this.buffer(a); }
+    const k = this.ctx.createDynamicsCompressor(); this.out.connect(k).connect(this.ctx.destination); this.ambient(); for (const a of ORDER.slice(0, 3)) this.buffer(a); this.preload(); }
   mute(m) { this.on = !m; if (this.out) this.out.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, .05); }
   pause(p) { if (this.ctx) p ? this.ctx.suspend() : this.ctx.resume(); }
   wake() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }   // after a phone call or a locked screen; needs a touch
+  // the mp3 as downloaded. no-cache: ask the server whether it changed, so old sound never meets a new voice.json
+  bytes(a) { if (!this.raw.has(a)) this.raw.set(a, (async () => { for (let i = 0; ; i++) try { const r = await fetch(`audio/${a}.mp3`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return await r.arrayBuffer(); } catch (e) { if (i === 3) { this.raw.delete(a); throw e; } await nap(400 * 2 ** i); } })());
+    return this.raw.get(a); }
+  // everything he may say, one file at a time, waiting while he needs one right now. Starts on the start screen
+  preload() { return this.pre ||= (async () => { for (const a of new Set([...ORDER, ...Object.keys(this.data)])) { while (this.cur?.wait > 0) await nap(100); await this.bytes(a).catch(() => {}); } })(); }
   buffer(a) { if (!this.ctx) return Promise.resolve(null);
-    if (!this.buf.has(a)) { this.buf.set(a, fetch(`audio/${a}.mp3`).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).catch(() => null));
-      if (this.buf.size > 9) this.buf.delete(this.buf.keys().next().value); }
-    return this.buf.get(a); }
+    const b = this.buf.get(a) || this.bytes(a).then(x => this.ctx.decodeAudioData(x.slice(0))).catch(() => { this.buf.delete(a); return null; });   // a failure is not remembered
+    this.buf.delete(a); this.buf.set(a, b); if (this.buf.size > 6) this.buf.delete(this.buf.keys().next().value); return b; }
   draw(act, slot) { const k = act + slot, n = PHRASES[act][slot].length; let b = this.bag[k];
     if (!b?.length) { b = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; }
       if (n > 1 && b[n - 1] === this['last' + k]) b.unshift(b.pop()); this.bag[k] = b; }
     return this['last' + k] = b.pop(); }
-  say(act) { this.stop(); const parts = ['a', 'b', 'c'].map(s => { const i = this.draw(act, s), [t, d, env] = this.data[act][s][i]; return { text: PHRASES[act][s][i], t, d, env }; });
+  say(act) { this.stop(); this.wake(); const parts = ['a', 'b', 'c'].map(s => { const i = this.draw(act, s), [t, d, env] = this.data[act][s][i]; return { text: PHRASES[act][s][i], t, d, env }; });
     let at = .12; for (const p of parts) { p.track = mouthTrack(p.text, p.env); p.at = at; at += p.d + GAP; }
-    const cur = this.cur = { act, parts, len: at, t: 0, text: parts.map(p => p.text).join(' '), src: [] };
-    this.buffer(act).then(b => { if (!b || this.cur !== cur || cur.t > .8) return; const now = this.ctx.currentTime; cur.t0 = now; cur.t = 0;
-      for (const p of parts) { const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.out); s.start(now + p.at, p.t, p.d + .02); cur.src.push(s); } });
+    const cur = this.cur = { act, parts, len: at, t: 0, text: parts.map(p => p.text).join(' '), src: [], wait: this.ctx ? 0 : null };
+    if (this.ctx) this.buffer(act).then(b => { cur.got = true; cur.buf = b; });
     return cur; }
+  // he starts talking only when the sound is there; without any connection the subtitles go on alone after 10 s
+  begin(c) { c.wait = null; if (!c.buf) return; const now = this.ctx.currentTime; c.t0 = now; for (const p of c.parts) { const s = this.ctx.createBufferSource(); s.buffer = c.buf; s.connect(this.out); s.start(now + p.at, p.t, p.d + .02); c.src.push(s); } }
   stop() { if (this.cur) for (const s of this.cur.src) try { s.stop(); } catch {} this.cur = null; }
   get busy() { return !!this.cur; }
-  update(dt) { this.sound = null; const c = this.cur; if (!c) return 0; c.t = c.t0 !== undefined && this.ctx.state === 'running' ? this.ctx.currentTime - c.t0 : c.t + dt;
-    if (c.t > c.len + .15) { this.cur = null; return 0; }
+  update(dt) { this.sound = null; const c = this.cur; if (!c) return 0;
+    if (c.wait !== null) { c.wait += dt; if (c.got ? !c.buf || this.ctx.state === 'running' || c.wait > 2 : c.wait > 10) this.begin(c); return 0; }
+    c.t = c.t0 !== undefined && this.ctx.state === 'running' ? this.ctx.currentTime - c.t0 : c.t + dt;
+    if (c.t > c.len + .15) { this.stop(); return 0; }
     for (const p of c.parts) { const u = (c.t - p.at) * FPS; if (u >= 0 && u < p.env.length - 1) { const i = u | 0, f = u - i; this.sound = p.track[i + 1]; return (+p.env[i] * (1 - f) + +p.env[i + 1] * f) / 9; } } return 0; }
   // words revealed so far
-  words() { const c = this.cur; if (!c) return null; let done = 0; for (const p of c.parts) done += p.text.length * Math.min(1, Math.max(0, (c.t - p.at) / p.d)); return { text: c.text, n: Math.round(done) }; }
+  words() { const c = this.cur; if (!c || c.wait !== null) return null; let done = 0; for (const p of c.parts) done += p.text.length * Math.min(1, Math.max(0, (c.t - p.at) / p.d)); return { text: c.text, n: Math.round(done) }; }
   meow(pitch = 1, vol = .3, kind = 0) { const x = this.ctx; if (!x || x.state !== 'running' || this.far) return; const t = x.currentTime, d = kind ? .28 : .5 + Math.random() * .35, o = x.createOscillator(), g = x.createGain(), v = x.createOscillator(), vg = x.createGain();
     const f = (560 + Math.random() * 90) * pitch; o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, t); o.frequency.linearRampToValueAtTime(f * 1.22, t + d * .32); o.frequency.exponentialRampToValueAtTime(f * .72, t + d);
     v.frequency.value = 26; vg.gain.value = f * .012; v.connect(vg).connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .06); g.gain.setValueAtTime(vol * .85, t + d * .55); g.gain.exponentialRampToValueAtTime(.001, t + d);
