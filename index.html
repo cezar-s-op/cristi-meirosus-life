@@ -25,9 +25,10 @@ nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:no
 .miau{position:fixed;left:0;top:0;background:#fff;border-radius:14px 14px 14px 3px;padding:1px 12px 2px;font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none;will-change:transform}.miau small{display:block;font-weight:500;font-size:13px;margin-top:-5px;color:#5c5d66}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;padding:clamp(20px,6vw,72px);background:linear-gradient(75deg,rgba(36,37,45,.86) 8%,rgba(36,37,45,.45) 42%,transparent 66%);color:#fff6e4;transition:opacity .5s}
 #start h1{font-weight:800;font-size:clamp(58px,11vw,128px);line-height:.84;margin:0;letter-spacing:-.02em}#start p{max-width:34ch;margin:12px 0 16px;font-size:20px}
-#go{background:var(--cat);font-weight:700;font-size:22px;padding:8px 28px;min-height:56px;border-radius:16px}#go:disabled{background:#cdbb9b;cursor:progress}#start.off{opacity:0;pointer-events:none}
+#go{background:var(--cat);font-weight:700;font-size:22px;padding:8px 28px;min-height:56px;border-radius:16px}#start #vox{font-size:14px;line-height:1.45;font-weight:500;margin:18px 0 0;max-width:36ch}#vox a{color:inherit}#go:disabled{background:#cdbb9b;cursor:progress}#start.off{opacity:0;pointer-events:none}
 .play #start{display:none}body:not(.play) :is(#stat,#bot,#pip){display:none}
 @media(max-width:640px){#pip{top:104px;width:30vw}button{padding:4px 10px;font-size:15px}nav{gap:6px}#sub{padding:10px 16px}#start{background:linear-gradient(0deg,rgba(36,37,45,.9) 20%,transparent 75%)}}
+@media(max-height:480px){#start{padding:16px 40px;gap:2px}#start h1{font-size:46px}#start p{margin:8px 0 10px;font-size:17px;max-width:44ch}#start #vox{margin-top:8px;max-width:none}}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="Lumea 3D. Trage ca să te uiți în jur, rotița apropie camera."></canvas>
 <div id="stat"><b id="what">Iese din clădire</b><span id="hun"></span><div id="bar"><i></i></div></div>
@@ -36,7 +37,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:no
 <nav id="nav">
 <button id="cam-regie" data-cam="regie" aria-pressed="true">Regie</button><button id="cam-fata" data-cam="fata" aria-pressed="false">Fața</button><button id="cam-pisici" data-cam="pisici" aria-pressed="false">Pisicile</button><button id="cam-harta" data-cam="harta" aria-pressed="false">De sus</button>
 <button id="salt">La birou</button><button id="ask">Miau acum</button><button id="skip">Sari mai departe</button><button id="snd" aria-pressed="true">Sunet</button><button id="pau" aria-pressed="false">Pauză</button></nav></div>
-<div id="start"><h1>Cristi<br>Meirosu's<br>Life</h1><p id="msg">Hrănește cinci pisici, fumează una și urcă la birou să lucreze. Adică la Shorts. Și povestește tot.</p><button id="go" disabled>Se încarcă</button></div>
+<div id="start"><h1>Cristi<br>Meirosu's<br>Life</h1><p id="msg">Hrănește cinci pisici, fumează una și urcă la birou să lucreze. Adică la Shorts. Și povestește tot.</p><button id="go" disabled>Se încarcă</button><p id="vox">Vocea e o copie făcută pe calculator, cu acordul omului. Te rog să n-o refolosești. <a href="https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt" target="_blank" rel="noopener">Licența XTTS-v2</a></p></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="js/main.js"></script>
 </body></html>

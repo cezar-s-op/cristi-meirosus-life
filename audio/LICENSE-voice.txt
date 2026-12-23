@@ -1,0 +1,6 @@
+The voice in these recordings is a computer copy of the voice of the person the character is based on, made with their permission.
+Please do not reuse it, train on it or copy it.
+
+It was made with XTTS-v2 (Coqui) and its Romanian version by eduardem. The Coqui Public Model License allows only
+non-commercial use of the model and of these recordings: https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt
+Romanian version: https://huggingface.co/eduardem/xtts-v2-romanian-v2
